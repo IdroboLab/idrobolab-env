@@ -189,10 +189,15 @@ builds LAMMPS with it (`HAVE_GAP=1`, `HAVE_DESCRIPTORS_NONCOMMERCIAL=1` in LAMMP
 and accept that risk. `SOURCES.txt` in the image tells users that the GAP part is for
 non-commercial use only.
 
+**kim-api in LAMMPS.** kim-api is under the CDDL 1.0, which the Free Software Foundation
+counts as incompatible with the GPL. The image builds LAMMPS with the KIM package
+(`PKG_KIM=on`, `DOWNLOAD_KIM=on`), so GPL-licensed `liblammps.so` is linked against
+`libkim-api.so`. The maintainers decided on 2026-11-29 to keep it in the image and accept
+that risk. The sources image holds the kim-api archive as downloaded, with its
+`LICENSE.CDDL`.
+
 ## Open questions
 
-- kim-api (CDDL 1.0) is linked into GPL-licensed `liblammps.so`. The maintainers decide
-  whether it needs a step.
 - PySide6 (6.12.0 on PyPI, under the LGPL 3, GPL 2 or GPL 3) comes from compiled wheels that
   bundle the Qt libraries; the sources image does not hold the source of Qt.
 - The licenses of the other Python wheels in `/opt/venv`, those not named above, were not
