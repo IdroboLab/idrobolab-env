@@ -53,7 +53,7 @@ same pull command works on both clusters).
   creating read-write layer with ID "<id>": Stat /dvs_ro/cfs/cdirs/<project>/podman-hpc/images/overlay/<layer>/diff:
   transport endpoint is not connected`, then `srun: ... Exited with exit code 125`. podman-hpc reads the group's
   image store on CFS through `/dvs_ro` on compute nodes, and that mount dropped. It hit any `podman-hpc run` of a
-  job, at its first call or hours in: on 2026-12-03/04 it failed three jobs on three different nodes, always at
+  job, within its first minute or hours in: on 2026-12-03/04 it failed three jobs on three different nodes, always at
   the same (empty, intact) base layer of the group image, while dozens of other starts in the same jobs
   succeeded. The layer read normally from the login node. A job split into resumable stages loses only the
   stage that hit it. Several container-start failures (`pasta` or DVS) within a day on different nodes point at
