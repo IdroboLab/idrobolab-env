@@ -46,9 +46,19 @@ same pull command works on both clusters).
   that node before the container existed and none of the job's own commands ran. The `.out` then holds only the
   launcher's lines (image, mounts), the `pasta` error and the `srun` lines. A log the job writes itself
   (`> run.log`) is then either missing or **left over from an earlier run of the same script**, and its old
-  traceback looks like a fresh failure. Seen once on one compute node (2026-11-17); the identical resubmission
-  ran normally. Not diagnosed: why `pasta` failed there, or whether it recurs on a given node. Resubmit, and report a
-  repeat on the same node to NERSC.
+  traceback looks like a fresh failure. Seen on 2026-11-17 (one node, the identical resubmission ran normally)
+  and on 2026-12-03/04 on two more nodes, each a different one. Not diagnosed: why `pasta` fails, or whether it
+  recurs on a given node. Resubmit, and report a repeat on the same node to NERSC.
+- **The other container-start failure is the read-only CFS mount (DVS):** `Error: creating container storage:
+  creating read-write layer with ID "<id>": Stat /dvs_ro/cfs/cdirs/<project>/podman-hpc/images/overlay/<layer>/diff:
+  transport endpoint is not connected`, then `srun: ... Exited with exit code 125`. podman-hpc reads the group's
+  image store on CFS through `/dvs_ro` on compute nodes, and that mount dropped. It hit any `podman-hpc run` of a
+  job, at its first call or hours in: on 2026-12-03/04 it failed three jobs on three different nodes, always at
+  the same (empty, intact) base layer of the group image, while dozens of other starts in the same jobs
+  succeeded. The layer read normally from the login node. A job split into resumable stages loses only the
+  stage that hit it. Several container-start failures (`pasta` or DVS) within a day on different nodes point at
+  the system, not the job: look for a NERSC incident (the status page refuses automated fetches) before
+  resubmitting again.
 
 ## CUDA / CuPy toolchain
 
