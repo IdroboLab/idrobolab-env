@@ -97,6 +97,8 @@ TAG=dev ./publish.sh                      # development build, without the LAMMP
 # 3. after the verification suite passed on :<VERSION>-rc, the release moves :latest
 #    (same two variables):
 ./release.sh                              # :<VERSION>-rc -> :<VERSION> and :latest
+# Steps 1-2 also run as one job on a Perlmutter CPU node (podman-hpc), which migrates the
+# image to $SCRATCH/storage too: perlmutter/jobs/build_idrobolab_image.sbatch, see its header.
 # 4. consume:
 apptainer build idrobolab.sif docker://ghcr.io/idrobolab/idrobolab:latest   # Delta
 podman-hpc pull ghcr.io/idrobolab/idrobolab:latest                          # Perlmutter

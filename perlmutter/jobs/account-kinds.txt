@@ -4,6 +4,7 @@
 # get the account of that kind (on Perlmutter both kinds are -A <project>).
 cpu gpaw_cpu_singlenode.sbatch
 cpu gpaw_cpu_multinode.sbatch
+cpu build_idrobolab_image.sbatch
 gpu abtem_uv_gpu_node.sbatch
 gpu abtem_uv_gpu_shared.sbatch
 gpu debug_gpu.sbatch
