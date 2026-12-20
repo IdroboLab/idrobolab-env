@@ -51,7 +51,7 @@ TAG=${TAG:-$(cat "$RECIPE/VERSION" 2>/dev/null)-rc}
 
 # --- preconditions --------------------------------------------------------------------
 [ -f "$RECIPE/Dockerfile" ] || { echo "ERROR: no recipe at $RECIPE" >&2; exit 1; }
-[ -d "${CODE_DIR:-}" ] || { echo "ERROR: set CODE_DIR to the directory holding the source clones" >&2; exit 1; }
+[ -d "${CODE_DIR:-}" ] || { echo "ERROR: CODE_DIR='${CODE_DIR:-}' is not a directory: set it to the directory holding the source clones" >&2; exit 1; }
 command -v podman-hpc >/dev/null || { echo "ERROR: podman-hpc not on PATH" >&2; exit 1; }
 # The recipe directory's src/ is staged in place: one build of it at a time.
 if [ "$(squeue --me -h -t R -n "$SLURM_JOB_NAME" | wc -l)" -gt 1 ]; then
