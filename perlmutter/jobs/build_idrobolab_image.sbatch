@@ -8,8 +8,10 @@
 # 30 GB of memory, too little for the QE, MAGMA, ELPA, LAMMPS and GPAW compiles. podman-hpc
 # keeps the build store on the node (/tmp/<user>_hpc), so nothing of the build survives the
 # job except the pushed and migrated images. The image is migrated also when the push fails;
-# a job ended by its time limit loses it. The job builds the recipe as it is in the clone
-# when the job starts, not when it was submitted.
+# a job ended by its time limit loses it. The job builds the committed HEAD of the clone
+# when the job starts, not when it was submitted. It builds from a shallow clone in node-local
+# /tmp: podman-hpc's COPY reads each file's extended attributes, and $HOME on a compute node
+# answers that with "protocol error".
 #
 # Submit from a Perlmutter login node, at the top of an idrobolab-env clone whose recipe is
 # committed (a release candidate refuses uncommitted changes; TAG=dev does not):
@@ -53,9 +55,9 @@ TAG=${TAG:-$(cat "$RECIPE/VERSION" 2>/dev/null)-rc}
 [ -f "$RECIPE/Dockerfile" ] || { echo "ERROR: no recipe at $RECIPE" >&2; exit 1; }
 [ -d "${CODE_DIR:-}" ] || { echo "ERROR: CODE_DIR='${CODE_DIR:-}' is not a directory: set it to the directory holding the source clones" >&2; exit 1; }
 command -v podman-hpc >/dev/null || { echo "ERROR: podman-hpc not on PATH" >&2; exit 1; }
-# The recipe directory's src/ is staged in place: one build of it at a time.
+# Two builds would push the same tag: one at a time.
 if [ "$(squeue --me -h -t R -n "$SLURM_JOB_NAME" | wc -l)" -gt 1 ]; then
-    echo "ERROR: another $SLURM_JOB_NAME job is running; it stages the same src/" >&2; exit 1
+    echo "ERROR: another $SLURM_JOB_NAME job is running; it pushes the same tag" >&2; exit 1
 fi
 stamp "node $(hostname), recipe $RECIPE at $(git -C "$REPO" rev-parse --short HEAD)"
 
@@ -71,7 +73,10 @@ podman-hpc info --format '{{.Store.GraphRoot}}' || { echo "ERROR: podman-hpc doe
 [ "${PREFLIGHT_ONLY:-0}" = 1 ] && { stamp "preflight passed"; exit 0; }
 
 # --- stage, build, push, migrate ------------------------------------------------------
-stamp "staging the build context"
+WORK=$(mktemp -d /tmp/build-idrobolab.XXXXXX) && trap 'rm -rf "$WORK"' EXIT
+git clone -q --depth 1 "file://$REPO" "$WORK/idrobolab-env" || { echo "ERROR: cannot clone $REPO to $WORK" >&2; exit 1; }
+RECIPE=$WORK/idrobolab-env/shared/containers/x86_64-cuda/idrobolab
+stamp "staging the build context in $RECIPE"
 (cd "$RECIPE" && CODE_DIR=$CODE_DIR ./prepare_build_context.sh) || { echo "ERROR: staging failed" >&2; exit 1; }
 
 stamp "building and pushing ${IMAGE}:${TAG}"
