@@ -52,8 +52,8 @@ likely to bite.
 - The image is an **OCI image**, not a `.sif`:
   `ghcr.io/idrobolab/idrobolab:latest`, overridable with `IMAGE=...`.
   Pull/refresh it into the project's shared CFS store with
-  `../../helpers/update-image.sh idrobolab` on a login node only, since compute
-  nodes have no route to ghcr.io. Then `source ../../env.sh` so
+  `../../helpers/update-image.sh idrobolab` on a login node (the script refuses to run
+  inside an allocation). Then `source ../../env.sh` so
   `PODMANHPC_ADDITIONAL_STORES` points at the read-only `/dvs_ro` mirror of that
   store.
 - **Apptainer inherits `$HOME` and `$PWD`; podman-hpc inherits nothing.** Every
