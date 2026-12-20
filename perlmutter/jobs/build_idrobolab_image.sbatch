@@ -80,13 +80,16 @@ stamp "staging the build context in $RECIPE"
 (cd "$RECIPE" && CODE_DIR=$CODE_DIR ./prepare_build_context.sh) || { echo "ERROR: staging failed" >&2; exit 1; }
 
 stamp "building and pushing ${IMAGE}:${TAG}"
-(cd "$RECIPE" && ENGINE=podman-hpc IMAGE=$IMAGE TAG=$TAG ./publish.sh)
-publish_status=$?
+# Each line gets the time (UTC), so the log gives every build step's duration.
+(cd "$RECIPE" && ENGINE=podman-hpc IMAGE=$IMAGE TAG=$TAG ./publish.sh) 2>&1 \
+    | awk '{ print strftime("%T", systime(), 1), $0; fflush() }'
+publish_status=${PIPESTATUS[0]}
 stamp "publish.sh exited with $publish_status"
 
 # Migrate whatever was built, also when the push failed, so the image outlives the job.
 if podman-hpc image exists "${IMAGE}:${TAG}"; then
     stamp "migrating ${IMAGE}:${TAG} to the squash store"
+    echo "CPUs: node $(nproc), container $(podman-hpc run --rm "${IMAGE}:${TAG}" nproc)"
     podman-hpc migrate "${IMAGE}:${TAG}"
     migrate_status=$?
     podman-hpc images --digests "${IMAGE}"
