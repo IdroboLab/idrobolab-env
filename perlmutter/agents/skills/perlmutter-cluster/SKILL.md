@@ -197,8 +197,10 @@ commands it checks, the roots it blocks and the measured decisions are in
 Package-specific data files — ML-potential checkpoints (ORB, FAIRChem), LAMMPS potentials,
 GPAW data sets, and the like — live in `/global/cfs/cdirs/<project>/software_data` (underscore),
 the group's shared directory for them. Put such files there, not in `$HOME`, `$PSCRATCH`
-(purged) or a project folder, and look there before downloading a copy. Compute nodes have no
-outbound network, so a model that downloads on first use must already be there. Point a package
+(purged) or a project folder, and look there before downloading a copy. A model that downloads
+on first use should already be there, so jobs share one copy. Compute nodes do reach the
+internet: a CPU-node job reached docker.io, nvcr.io, ghcr.io, PyPI, the PyTorch index and GitHub
+(2026-12-20, the preflight of `perlmutter/jobs/build_idrobolab_image.sbatch`). Point a package
 at it through its own variable (`ORB_CACHE_DIR`, `FAIRCHEM_CACHE_DIR`, `GPAW_SETUP_PATH`, ...).
 A container sees it only through a bind mount, with `--group-add keep-groups` (the `<project>`
 group owns it).

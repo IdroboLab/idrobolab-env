@@ -5,7 +5,7 @@
 # puller's own store, podman-hpc's default squash directory $SCRATCH/storage: those tags
 # exist for testing and verification, and stay out of the group's store.
 #
-# Run on a Perlmutter LOGIN node — compute nodes have no route to ghcr.io.
+# Run on a Perlmutter LOGIN node: the script is written and tested for one.
 #
 # Usage:
 #   ./update-image.sh                      # ghcr.io/idrobolab/idrobolab:latest
@@ -54,11 +54,12 @@ command -v podman-hpc >/dev/null 2>&1 || {
     exit 1
 }
 
-# Pulls need outbound network; compute nodes do not have it. $SLURM_JOB_ID is
+# Pulls are done from a login node. Compute nodes do reach ghcr.io (the build job's
+# preflight, 2026-12-20), but this script has not been run on one. $SLURM_JOB_ID is
 # set inside an allocation (batch or interactive), which is the giveaway.
 if [ -n "${SLURM_JOB_ID:-}" ]; then
     echo "ERROR: inside a Slurm allocation (job $SLURM_JOB_ID). Pull from a" >&2
-    echo "       login node instead; compute nodes cannot reach the registry." >&2
+    echo "       login node instead." >&2
     exit 1
 fi
 
