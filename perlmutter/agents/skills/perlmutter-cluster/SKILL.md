@@ -1,6 +1,6 @@
 ---
 name: perlmutter-cluster
-description: Conventions and gotchas for running jobs and GUI/native tools on NERSC Perlmutter — NERSC's command guard for AI agents, podman-hpc container quirks, bind-mount asymmetry, CUDA/CuPy toolchain conflicts, Slurm mail/queue conventions (exclusive vs shared QOS, requesting a partial GPU node), interactive-first testing, Python on a login node, Pacific-time timestamps, HDF5 or uv file-locking errors (errno 524) on CFS or $HOME, where package data files (model checkpoints, potentials, GPAW data sets) are kept. Use when writing or debugging a Perlmutter sbatch/salloc script, running tests or benchmarks inside a Perlmutter container (the pytest, rootdir and package-shadowing traps are in idrobolab-container), diagnosing a CUDA/CuPy version mismatch there or a job that dies within seconds (exit 126, pasta error), setting up a native (non-container) tool in a shared Perlmutter environment, or when NERSC's filesystem-guard hook blocks a shell command an AI agent runs on a login node.
+description: Conventions and gotchas for running jobs and GUI/native tools on NERSC Perlmutter — NERSC's command guard for AI agents, podman-hpc container quirks, bind-mount asymmetry, CUDA/CuPy toolchain conflicts, Slurm mail/queue conventions (exclusive vs shared QOS, requesting a partial GPU node), interactive-first testing, Python on a login node, Pacific-time timestamps, HDF5 or uv file-locking errors (errno 524) on CFS or $HOME, where package data files (model checkpoints, potentials, GPAW data) are kept. Use when writing or debugging a Perlmutter sbatch/salloc script, running tests or benchmarks inside a Perlmutter container (the pytest, rootdir and package-shadowing traps are in idrobolab-container), diagnosing a CUDA/CuPy version mismatch there or a job that dies within seconds (exit 125 or 126), pinning an image by digest, setting up a native (non-container) tool in a shared Perlmutter environment, or when NERSC's filesystem-guard hook blocks a shell command an AI agent runs on a login node.
 ---
 
 # NERSC Perlmutter conventions
@@ -23,6 +23,40 @@ same pull command works on both clusters).
   in a script, `--format '{{.Digest}}' <image>`). `podman-hpc image inspect` and
   `podman-hpc inspect` answered `image not known` and `no such object` (exit 125) for the
   group image in the shared read-only store.
+- **For an image built on Perlmutter, that digest is not the registry's.** A build lists the
+  digest of its local, uncompressed manifest; the push compresses the layers, the registry
+  stores the image under another digest, and a pull by the local one fails with `manifest
+  unknown`. The image ID is the same in both and identifies the content. Once the image has
+  been pulled from the registry, `podman-hpc images --digests` lists the registry's digest.
+  Pin a run to the registry's digest. A GitHub package lists its versions (`name` is the
+  digest, `metadata.container.tags` the tags) through the API, with a token that has
+  `read:packages`; the header goes through stdin, so the token stays out of `ps`:
+  ```bash
+  printf 'Authorization: Bearer %s\n' "$GITHUB_PACKAGE_TOKEN" | curl -sf -H @- \
+      -H 'Accept: application/vnd.github+json' \
+      'https://api.github.com/orgs/<org>/packages/container/<package>/versions?per_page=5'
+  ```
+  (`/user/packages/...` for a package of a user account.)
+- **A migrate takes the tag from the image that held it.** `podman-hpc migrate <repo>:<tag>`,
+  and `podman-hpc pull <repo>:<tag>`, which migrates too (`INFO: Migrating image to ...`), move
+  `<repo>:<tag>` to the new image in the read-only store. podman-hpc's source drops the name
+  from the old image and keeps its data. On compute nodes, a `<repo>@sha256:<digest>`
+  reference to the old image then no longer resolves: `podman-hpc run` tries to pull it, the
+  job's `.err` shows `Trying to pull <repo>@sha256:...` and `unauthorized`, and `sacct` shows
+  `FAILED`, `ExitCode 125:0` after a few seconds. A run pinned to a digest therefore needs its
+  image under a tag of its own, which a later migrate of `latest` leaves alone. `tag` and
+  `migrate` see only the local (writable) store, so pull the image into it first, by the
+  registry's digest (a pull by digest moves no tag), check its ID, then tag and migrate:
+  ```bash
+  R=<registry>/<owner>/<image>; RD=<registry digest sha256:...>; ID=<expected image ID>; T=<own tag>
+  podman-hpc pull "$R@$RD" &&
+  GOT=$(podman-hpc image inspect --format '{{.Id}}' "$R@$RD") && echo "image ID: $GOT" &&
+  if [[ $GOT == $ID* ]]; then podman-hpc tag "$R@$RD" "$R:$T" && podman-hpc migrate "$R:$T"; else echo 'other image: not tagged'; fi
+  podman-hpc images --digests | grep -E "REPOSITORY|${R#*/}"
+  ```
+  podman-hpc's source returns exit status 0 from `migrate` even when it fails, so only the
+  listing confirms it: a row with the new tag, the same image ID and R/O `true`. The pull
+  copies the whole image into the login node's local store.
 - **`/global/common/software/<project>/` is the project's base for installing software
   itself — Python packages, venvs, editable checkouts meant to be *run*, not scratch
   data.** It is mounted **read-only on compute nodes** (a `pip install`/`uv sync`/editable
