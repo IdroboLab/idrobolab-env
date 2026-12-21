@@ -382,10 +382,13 @@ RUN set -eux; \
             -D FFT=FFTW3 -D FFT_KOKKOS=FFTW3 -D ENABLE_TESTING=on ${PKGS}; \
         cmake --build build-test -j"$(nproc)"; \
         export LD_LIBRARY_PATH="/tmp/lammps-src/build-test:/tmp/lammps-src/build-test/kim_build-prefix/lib:${INSTALL_DIR}/fftw/lib:${LD_LIBRARY_PATH:-}"; \
-        # As nobody: Platform.file_is_readable and TextFileReaderTest.permissions expect a
-        # mode-0 file to be unreadable, which root (also root in a rootless build's user
-        # namespace) is not denied. HOME=/tmp: root's home is not writable for nobody.
-        chown -R nobody:nogroup build-test; \
+        # As nobody, owning the whole tree: Platform.file_is_readable and
+        # TextFileReaderTest.permissions expect a mode-0 file to be unreadable, which root
+        # (also root in a rootless build's user namespace) is not denied, and
+        # PythonCommands' test_map_atom moves the process into the source dir unittest/python,
+        # where the tests after it write their input files. HOME=/tmp: root's home is not
+        # writable for nobody.
+        chown -R nobody:nogroup /tmp/lammps-src; \
         setpriv --reuid=nobody --regid=nogroup --clear-groups env HOME=/tmp \
             ctest --test-dir build-test -j4 --output-on-failure --timeout 600; \
     fi; \
