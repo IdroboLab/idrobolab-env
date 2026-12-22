@@ -111,8 +111,7 @@ workflow, never by hand.
 - The image is built and pushed (`publish.sh` → `ghcr.io/idrobolab/idrobolab`) only by the
   maintainer: from the devcontainer, where `prepare_build_context.sh` stages the editable
   trees from `CODE_DIR=/workspaces/code`, or on a Perlmutter CPU node with
-  `perlmutter/jobs/build_idrobolab_image.sbatch` (never on a login node; not yet run, see
-  the testing status in `perlmutter/jobs/README.md`). `publish.sh` and
+  `perlmutter/jobs/build_idrobolab_image.sbatch` (never on a login node). `publish.sh` and
   `release.sh` stop unless `GHCR_USER` and `GITHUB_PACKAGE_TOKEN` are set in the shell that
   runs them: a build or release command handed to the maintainer sets `GHCR_USER` too.
 - `:latest` and `:<N>` (N = `VERSION`) move only at a release, by `release.sh`, after the
