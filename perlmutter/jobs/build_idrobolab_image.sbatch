@@ -17,7 +17,7 @@
 # charge of a full node: most build steps (downloads, configure, pip, layer commits, the
 # compression for the push) use few cores. /tmp is memory on a compute node and counts against
 # the job's memory; podman-hpc's store and the staged build context are there. The job samples
-# its memory every 10 s into <job name>_<job id>.mem.tsv beside its log and prints the peaks at
+# its memory every second into <job name>_<job id>.mem.tsv beside its log and prints the peaks at
 # the end. It refuses to start while another of your jobs named build-* runs.
 #
 # Submit from a Perlmutter login node, at the top of an idrobolab-env clone whose recipe is
@@ -86,7 +86,7 @@ podman-hpc info --format '{{.Store.GraphRoot}}' || { echo "ERROR: podman-hpc doe
 # What the job needs is its cgroup's unreclaimable memory: anonymous pages, shmem, which holds
 # its pages in /tmp (memory on a compute node), and, under cgroup v2, unreclaimable kernel
 # memory. The total also holds page cache, which the kernel reclaims under the limit. Every
-# 10 s both are sampled with /tmp's fill and the RSS of this user's processes outside the job's
+# second both are sampled with /tmp's fill and the RSS of this user's processes outside the job's
 # cgroup (nonzero: processes the cgroup misses, or the user's other jobs on this node); the
 # peaks are printed at the end.
 cg= v=
@@ -112,7 +112,7 @@ mem_sample() {
 }
 memlog=$SLURM_SUBMIT_DIR/${SLURM_JOB_NAME}_${SLURM_JOB_ID}.mem.tsv
 printf 'time\tunreclaimable\ttotal\ttmp_used\trss_outside_job\n' > "$memlog"
-while :; do mem_sample; sleep 10; done >> "$memlog" &
+while :; do mem_sample; sleep 1; done >> "$memlog" &
 sampler=$!
 
 # --- stage, build, push, migrate ------------------------------------------------------
@@ -145,7 +145,7 @@ fi
 kill "$sampler" 2>/dev/null
 awk -F'\t' 'NR > 1 { for (i = 2; i <= 5; i++) if ($i ~ /^[0-9]+$/ && (!(i in t) || $i + 0 > m[i])) { m[i] = $i + 0; t[i] = $1 } }
     function peak(i) { return (i in t) ? sprintf("%.1f GiB at %s", m[i] / 2^30, t[i]) : "NA" }
-    END { print "memory peaks (10 s samples): unreclaimable " peak(2) ", total with page cache " peak(3) \
+    END { print "memory peaks (1 s samples): unreclaimable " peak(2) ", total with page cache " peak(3) \
                 ", /tmp " peak(4) ", RSS outside the job cgroup " peak(5) }' "$memlog"
 if [ -r "$cg/$peakf" ]; then awk '{ printf "kernel peak of the total (page cache included): %.1f GiB\n", $1 / 2^30 }' "$cg/$peakf"
 else echo "no kernel peak counter"; fi
