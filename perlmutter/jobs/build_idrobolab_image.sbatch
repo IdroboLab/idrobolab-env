@@ -123,9 +123,12 @@ stamp "staging the build context in $RECIPE"
 (cd "$RECIPE" && CODE_DIR=$CODE_DIR ./prepare_build_context.sh) || { echo "ERROR: staging failed" >&2; exit 1; }
 
 stamp "building and pushing ${IMAGE}:${TAG}"
-# Each line gets the time (UTC), so the log gives every build step's duration.
+# Each line gets the time (UTC), so the log gives every build step's duration. Lines are cut
+# at 1000 characters: a failing nvcc quotes each error's source and caret lines, up to
+# kilobytes long, and a mass failure writes millions of them to this log in the submit
+# directory.
 (cd "$RECIPE" && ENGINE=podman-hpc IMAGE=$IMAGE TAG=$TAG ./publish.sh) 2>&1 \
-    | awk '{ print strftime("%T", systime(), 1), $0; fflush() }'
+    | awk '{ print strftime("%T", systime(), 1), substr($0, 1, 1000); fflush() }'
 publish_status=${PIPESTATUS[0]}
 stamp "publish.sh exited with $publish_status"
 
