@@ -1,6 +1,6 @@
 ---
 name: perlmutter-cluster
-description: Conventions and gotchas for running jobs and GUI/native tools on NERSC Perlmutter — NERSC's command guard for AI agents, podman-hpc container quirks, bind-mount asymmetry, CUDA/CuPy toolchain conflicts, Slurm mail/queue conventions (exclusive vs shared QOS, requesting a partial GPU node), interactive-first testing, Python on a login node, Pacific-time timestamps, HDF5 or uv file-locking errors (errno 524) on CFS or $HOME, where package data files (model checkpoints, potentials, GPAW data) are kept. Use when writing or debugging a Perlmutter sbatch/salloc script, running tests or benchmarks inside a Perlmutter container (the pytest, rootdir and package-shadowing traps are in idrobolab-container), diagnosing a CUDA/CuPy version mismatch there or a job that dies within seconds (exit 125 or 126), pinning an image by digest, setting up a native (non-container) tool in a shared Perlmutter environment, or when NERSC's filesystem-guard hook blocks a shell command an AI agent runs on a login node.
+description: Conventions and gotchas for running jobs and GUI/native tools on NERSC Perlmutter — NERSC's command guard for AI agents, podman-hpc container quirks, bind-mount asymmetry, CUDA/CuPy toolchain conflicts, Slurm mail/queue conventions (exclusive vs shared QOS, partial GPU nodes), interactive-first testing, Python on a login node, Pacific-time timestamps, HDF5 or uv file-locking errors (errno 524) on CFS or $HOME, where package data files (checkpoints, potentials, GPAW data) live. Use when writing or debugging a Perlmutter sbatch/salloc script, running tests or benchmarks inside a Perlmutter container (pytest, rootdir and shadowing traps: idrobolab-container), diagnosing a CUDA/CuPy version mismatch there or a job that dies within seconds (exit 125 or 126), a script flag after the image that never arrives, pinning an image by digest, setting up a native (non-container) tool in a shared Perlmutter environment, or when NERSC's filesystem-guard hook blocks an AI agent's shell command on a login node.
 ---
 
 # NERSC Perlmutter conventions
@@ -72,6 +72,19 @@ same pull command works on both clusters).
   inside the container at wherever the image's recipe explicitly mounts it (conventionally
   `/opt/src/<package>`), and nowhere else. Always pass paths into or out of the container
   relative to that in-container mount point, not the host path.
+- **`podman-hpc run` reads its own flags anywhere on the line, the container command's included.**
+  Each site module is a flag of `run` (`--scratch`, `--cfs`, `--home`, `--gpu`, `--mpi`, ..., one
+  per file in podman-hpc's `modules.d`), and podman-hpc keeps parsing options after the image, so
+  a container command's `--scratch` (or `--help`) is taken by podman-hpc and never reaches the
+  program. A flag without a value vanishes silently and the program runs with its default; a flag
+  with a value leaves the value behind as a stray argument (argparse: `unrecognized arguments`).
+  Whenever the command carries flags, put `--` before the image:
+  `podman-hpc run [options] -- IMAGE COMMAND ARGS...`. podman-hpc drops the `--`, on the shared-run
+  path that `--mpi` selects too, so neither podman nor the container sees it (checked on a login
+  node with and without `--mpi`). Upstream: NERSC/podman-hpc#79. A `--mpi` run on a login node
+  ends with `send_complete failed for None` and `encoding without a string argument` (there is no
+  `SLURM_LOCALID` outside a job step), after the command's own output: a check there reads the
+  command's line, not the last one.
 - **A job that fails within seconds of starting: read the Slurm `.out` file first and look for a
   container-start failure, before reading any result log.** The signature is
   `Error: pasta failed with exit code 1: netlink: Unexpected sequence number (0 != <n>)` followed by
