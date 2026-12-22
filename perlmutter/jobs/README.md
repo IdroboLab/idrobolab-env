@@ -85,7 +85,7 @@ sacctmgr -nP show assoc user=$USER format=account | sort -u
 |---|---|---|---|---|---|
 | `gpaw_cpu_singlenode.sbatch` | `cpu` / `regular` | 1 node, 128 ranks, 512 GB | 1 CPU node-hr | `scratch,cfs` | GPAW MPI on one node |
 | `gpaw_cpu_multinode.sbatch` | `cpu` / `regular` | 4 nodes × 128 ranks | 4 CPU node-hr | `scratch,cfs` | Large GPAW SCF |
-| `build_idrobolab_image.sbatch` | `cpu` / `regular` | 1 node, exclusive, 3 h | 1 CPU node-hr | `scratch` | Maintainer only: build, push and migrate the image (see its header) |
+| `build_idrobolab_image.sbatch` | `cpu` / `shared` | half a node (128 CPUs), 4 h | 0.5 CPU node-hr | `scratch` | Maintainer only: build, push and migrate the image (see its header) |
 | `gpu_1gpu_shared.sbatch` | `gpu` / `shared` | 1 A100, 32 logical cores | **0.25** GPU node-hr | `scratch,cfs` | **Default for GPU work** — dev, abTEM, orb, torch |
 | `gpu_2gpu_shared.sbatch` | `gpu` / `shared` | 2 A100, 64 logical cores | **0.5** GPU node-hr | `scratch,cfs` | One process, or one abTEM calculation over 2 GPUs (dask-cuda) |
 | `abtem_uv_gpu_shared.sbatch` | `gpu` / `shared` | 1 or 2 A100 (two `#SBATCH` lines), 32 or 64 logical cores | **0.25** / **0.5** GPU node-hr | none (set by you) | abTEM from your own uv environment (`~/venvs/abtem`), no container |
@@ -346,7 +346,7 @@ ID, date, image digest and result in the PR) and update this table.
 | `gpaw_cpu_multinode.sbatch` | run as a 2-node job on 2026-11-23 without `--network=no_vni` (8 ranks, `COMPLETED`, `:latest`) |
 | `abtem_uv_gpu_shared.sbatch` | not yet run |
 | `abtem_uv_gpu_node.sbatch` | not yet run |
-| `build_idrobolab_image.sbatch` | 2026-12-21, job 63628224: release-candidate build of `00a1d2f` (PR #30), LAMMPS ctest 627/627, built, pushed and migrated in 1:25 h |
+| `build_idrobolab_image.sbatch` | 2026-12-21, job 63628224: release-candidate build of `00a1d2f` (PR #30), LAMMPS ctest 627/627, built, pushed and migrated in 1:25 h on a full node; not yet run on half a node |
 | `ptyrad_1gpu_shared.sbatch`, `ptyrad_2gpu_shared.sbatch`, `ptyrad_4gpu_node.sbatch` | run as batch jobs on 2026-11-04 (ptyrad 1.0.0, a demo cut to 20 iterations, `--time=00:15:00`, the 4-GPU ones in `-q debug`): 1 GPU; 2 GPU `accelerate` and `FIRST_SEED=1`; 4 GPU `accelerate` and `FIRST_SEED=1`. All five ended `COMPLETED` with exit code 0, and each wrote its reconstruction, `FIRST_SEED` one folder per seed (`_seed1`, `_seed1000001`, ...). The five jobs above used an earlier seed mechanism, `FIRST_SEED`, since replaced by `SEEDS`. The current seed handling ran the same day (1 GPU, drawn seed; 2 GPU, `SEEDS=random`), both `COMPLETED` with exit code 0: ptyrad logged each drawn seed as "provided by CLI argument", and the `SEEDS=random` runs wrote folders ending `_seed<k>` with their two distinct seeds |
 | `examples/abtem/abtem_gpu_example.py` | not yet run on Perlmutter (only `--device cpu`, on a workstation, 2026-10-06) |
 | `interactive_gpu.sh` | not yet run since its `srun` fix of 2026-08-27 |
