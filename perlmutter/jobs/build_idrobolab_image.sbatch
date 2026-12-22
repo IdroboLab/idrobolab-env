@@ -89,7 +89,7 @@ stamp "publish.sh exited with $publish_status"
 # Migrate whatever was built, also when the push failed, so the image outlives the job.
 if podman-hpc image exists "${IMAGE}:${TAG}"; then
     stamp "migrating ${IMAGE}:${TAG} to the squash store"
-    echo "CPUs: node $(nproc), container $(podman-hpc run --rm "${IMAGE}:${TAG}" nproc)"
+    echo "CPUs: node $(nproc), container $(podman-hpc run --rm "${IMAGE}:${TAG}" nproc | tail -1)"
     podman-hpc migrate "${IMAGE}:${TAG}"
     migrate_status=$?
     podman-hpc images --digests "${IMAGE}"
