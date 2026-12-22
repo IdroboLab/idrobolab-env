@@ -28,8 +28,8 @@
 #   PREFLIGHT_ONLY=1                 check network and podman-hpc on the node, then stop
 #
 # --licenses=scratch assumes the clones are in $HOME or $SCRATCH; add cfs when CODE_DIR or this
-# clone is on CFS. The time limit is not measured: no build of this recipe has run on
-# Perlmutter yet.
+# clone is on CFS. The time limit is about twice the measured run: a release-candidate build
+# (LAMMPS ctest included) from an empty store took 1:25 h (2026-12-21, pushed and migrated).
 #
 #SBATCH --job-name=build-idrobolab
 #SBATCH --account=<project>   # <- replace, or pass sbatch -A "$NERSC_PROJECT" (README.md)
@@ -37,7 +37,7 @@
 #SBATCH --qos=regular
 #SBATCH --nodes=1
 #SBATCH --exclusive
-#SBATCH --time=08:00:00
+#SBATCH --time=03:00:00
 #SBATCH --licenses=scratch
 #SBATCH --mail-type=END,FAIL
 #SBATCH --output=%x_%j.out
@@ -89,7 +89,7 @@ stamp "publish.sh exited with $publish_status"
 # Migrate whatever was built, also when the push failed, so the image outlives the job.
 if podman-hpc image exists "${IMAGE}:${TAG}"; then
     stamp "migrating ${IMAGE}:${TAG} to the squash store"
-    echo "CPUs: node $(nproc), container $(podman-hpc run --rm "${IMAGE}:${TAG}" nproc)"
+    echo "CPUs: node $(nproc), container $(podman-hpc run --rm "${IMAGE}:${TAG}" nproc | tail -1)"
     podman-hpc migrate "${IMAGE}:${TAG}"
     migrate_status=$?
     podman-hpc images --digests "${IMAGE}"
