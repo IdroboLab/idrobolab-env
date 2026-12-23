@@ -67,7 +67,11 @@ fi
 : "${GITHUB_PACKAGE_TOKEN:?set GITHUB_PACKAGE_TOKEN to a PAT with write:packages}"
 
 echo ">> building ${IMAGE}:${TAG}  (engine: ${ENGINE##*/})"
-"$ENGINE" build --build-arg SOURCES_TAG="$SOURCES_TAG" --build-arg LAMMPS_RUN_TESTS="$ctest" \
+# podman builds one stage at a time unless told otherwise; with --jobs 2 the QE stage builds
+# beside the main builder stage. docker has no --jobs: BuildKit builds independent stages in
+# parallel already.
+stage_jobs=(); [ "${ENGINE##*/}" = docker ] || stage_jobs=(--jobs 2)
+"$ENGINE" build "${stage_jobs[@]}" --build-arg SOURCES_TAG="$SOURCES_TAG" --build-arg LAMMPS_RUN_TESTS="$ctest" \
     --build-arg VERSION="$(manifest version)" --build-arg RECIPE_HASH="$recipe_hash" \
     --build-arg BUILD_ID="$(manifest build_id)" -t "${IMAGE}:${TAG}" .
 
