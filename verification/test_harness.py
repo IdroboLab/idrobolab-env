@@ -267,6 +267,17 @@ def test_publish_builds_a_release_candidate_with_the_identity_and_ctest(staged, 
     assert "dummy-token" not in res.stdout + res.stderr
 
 
+def test_publish_gives_docker_no_jobs_option(staged, tmp_path):
+    docker = tmp_path / "bin/docker"
+    docker.parent.mkdir()
+    docker.write_text(STUB_ENGINE)
+    docker.chmod(0o755)
+    res = run_script(staged, PUBLISH_SCRIPT, tmp_path, ENGINE=docker)
+    assert res.returncode == 0, res.stderr
+    builds = engine_calls(tmp_path, "build")
+    assert len(builds) == 2 and not any("--jobs" in b for b in builds)
+
+
 def test_publish_dev_builds_without_ctest_and_allows_a_dirty_recipe(staged, code_dir, tmp_path):
     (staged / "Dockerfile").write_text("FROM scratch\n# changed\n")
     assert run_script(staged, PREPARE_SCRIPT, tmp_path, CODE_DIR=code_dir).returncode == 0
