@@ -257,6 +257,7 @@ def test_publish_builds_a_release_candidate_with_the_identity_and_ctest(staged, 
     builds = engine_calls(tmp_path, "build")
     assert len(builds) == 2
     assert all("LAMMPS_RUN_TESTS=1" in b for b in builds)
+    assert builds[0].startswith("build --jobs 2 ")
     assert f"-t {REGISTRY_IMAGE}:{VERSION}-rc " in builds[0]
     assert f"--build-arg VERSION={VERSION}" in builds[0]
     assert f"--build-arg RECIPE_HASH={m['recipe_hash']}" in builds[0]
