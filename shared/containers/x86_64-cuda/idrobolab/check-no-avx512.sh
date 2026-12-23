@@ -18,7 +18,7 @@ sdk=" "
 [ -f "${DIR}/NVIDIA-REDIST-FILES.txt" ] && sdk+="$(awk '{printf "%s ", $1}' "${DIR}/NVIDIA-REDIST-FILES.txt")"
 
 # Prints "<count>\t<file>" for an ELF file or static archive and nothing for any other file;
-# a failing objdump or grep exits 255, which makes xargs stop at once.
+# a failing objdump or grep exits 255, which makes xargs stop at once and the check fail.
 count_avx512() {
     case "$(head -c 7 "$1" | od -An -c | tr -d ' ')" in
         177ELF*|'!<arch>') ;;
@@ -34,7 +34,7 @@ export -f count_avx512
 
 # One objdump per CPU: one after another, the QE staging tree takes minutes.
 counts="$(find "$DIR" -type f -print0 \
-    | xargs -0 -r -n 1 -P "$(nproc)" bash -c 'count_avx512 "$1"' _ | sort -t $'\t' -k 2)"
+    | xargs -0 -r -n 1 -P "$(nproc)" bash -c 'count_avx512 "$1"' _ | sort -t $'\t' -k 2)" || exit 1
 
 bad=0
 checked=0
