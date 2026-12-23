@@ -17,17 +17,29 @@ DIR="$1"
 sdk=" "
 [ -f "${DIR}/NVIDIA-REDIST-FILES.txt" ] && sdk+="$(awk '{printf "%s ", $1}' "${DIR}/NVIDIA-REDIST-FILES.txt")"
 
-dis="$(mktemp)"
-trap 'rm -f "$dis"' EXIT
+# Prints "<count>\t<file>" for an ELF file or static archive and nothing for any other file;
+# a failing objdump or grep exits 255, which makes xargs stop at once and the check fail.
+count_avx512() {
+    case "$(head -c 7 "$1" | od -An -c | tr -d ' ')" in
+        177ELF*|'!<arch>') ;;
+        *) return 0 ;;
+    esac
+    local n
+    n="$(objdump -d "$1" | grep -c -E '%(zmm[0-9]|k[0-7]\b|[xy]mm(1[6-9]|2[0-9]|3[01])\b)'
+         s=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] && [ "${s[1]}" -le 1 ])" \
+        || { echo "ERROR: disassembling $1 failed" >&2; exit 255; }
+    printf '%s\t%s\n' "$n" "$1"
+}
+export -f count_avx512
+
+# One objdump per CPU: one after another, the QE staging tree takes minutes.
+counts="$(find "$DIR" -type f -print0 \
+    | xargs -0 -r -n 1 -P "$(nproc)" bash -c 'count_avx512 "$1"' _ | sort -t $'\t' -k 2)" || exit 1
+
 bad=0
 checked=0
-while IFS= read -r -d '' f; do
-    case "$(head -c 7 "$f" | od -An -c | tr -d ' ')" in
-        177ELF*|'!<arch>') ;;
-        *) continue ;;
-    esac
-    objdump -d "$f" > "$dis"   # a failing objdump stops the script (set -e)
-    n="$(grep -c -E '%(zmm[0-9]|k[0-7]\b|[xy]mm(1[6-9]|2[0-9]|3[01])\b)' "$dis" || [ $? -eq 1 ])"
+while IFS=$'\t' read -r n f; do
+    [ -n "$f" ] || continue
     case "$sdk" in
         *" $(basename "$f") "*) echo "SDK file, not checked: ${f#"$DIR"/}: $n AVX-512 instructions"; continue ;;
     esac
@@ -36,7 +48,7 @@ while IFS= read -r -d '' f; do
         echo "AVX-512: ${f#"$DIR"/}: $n instructions"
         bad=$((bad + 1))
     fi
-done < <(find "$DIR" -type f -print0 | sort -z)
+done <<< "$counts"
 
 echo ">> ${checked} files checked for AVX-512 under ${DIR}"
 [ "$checked" -gt 0 ] || { echo "ERROR: no ELF file or archive under ${DIR}" >&2; exit 1; }
