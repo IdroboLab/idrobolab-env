@@ -35,9 +35,10 @@
 #   PREFLIGHT_ONLY=1                 check network and podman-hpc on the node, then stop
 #
 # --licenses=scratch assumes the clones are in $HOME or $SCRATCH; add cfs when CODE_DIR or this
-# clone is on CFS. On a full node a release-candidate build (LAMMPS ctest included) from an
-# empty store took 1:25 h (2026-12-21, pushed and migrated); half a node is not measured yet,
-# so the time limit is 4 h.
+# clone is on CFS. A release-candidate build (LAMMPS ctest included) took 1:16 h on half a node,
+# two stages at a time (2026-12-24, pushed and migrated), and 1:25 h on a full node, one stage at
+# a time (2026-12-21), so the time limit is 3 h. Its unreclaimable memory peaked at 139 GiB of
+# the job's 238 GiB, in the builder stage's LAMMPS build and ctest, after the QE stage had ended.
 #
 #SBATCH --job-name=build-idrobolab
 #SBATCH --account=<project>   # <- replace, or pass sbatch -A "$NERSC_PROJECT" (README.md)
@@ -46,7 +47,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=128
-#SBATCH --time=04:00:00
+#SBATCH --time=03:00:00
 #SBATCH --licenses=scratch
 #SBATCH --mail-type=END,FAIL
 #SBATCH --output=%x_%j.out
